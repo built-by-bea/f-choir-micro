@@ -102,7 +102,7 @@ export default function Home() {
             rebuild" is the true framing — the rebuild is real and the break is not the image host's fault.
           */}
           <p className="max-w-prose">
-            F*Choir.com is taking a little break while we rebuild. Take care out there on the wild internet, loves.
+            F*Choir.com is taking a little break while we rebuild. Take care out there on the wild internet, loves
           </p>
         </div>
       </div>
