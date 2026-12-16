@@ -8,20 +8,106 @@
   --color-fpink: #e33193;
   --color-fwhite: #fffef0;
 
-  --font-nanHoloMono: NanHoloMono, sans;
-  --font-seaSummerCalm: SeaSummerCalm, sans;
-  --font-seaSummer: seaSummer, sans;
-  --font-inclusiveSans: inclusiveSans, sans;
-  --font-bastardoSemi: bastardoSemiBold, sans;
-}
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Inclusive Sans is the page's only typeface. The token points at the variable next/font sets, rather than naming a
+     family next/font never declares — that mismatch is why `font-seaSummerCalm` and friends resolved to nothing. */
+  --font-inclusiveSans: var(--font-inclusive-sans), sans-serif;
+
+  /* The letter mark's own proportions. Any box using this is exactly the mark's shape, so `mask-size: contain`
+     fills it and the orbit arithmetic below is the exact case rather than an approximation. */
+  --aspect-mark: 829.1579360962 / 576.7244873047;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    font-family: var(--font-inclusive-sans), system-ui, sans-serif;
+  }
+}
+
+/*
+ * The splash: the F*Choir letter mark as a stationary CSS mask, with the album cover orbiting behind it.
+ *
+ * The mask lives on this element and nothing inside it moves, so the letterforms hold still while the cover travels
+ * underneath. `contain` then sizes the mark against the window, never against the moving content — putting the mask
+ * on the animated element instead is what made we-rise's hero a black panel for most of its cycle.
+ *
+ * The `-webkit-` longhands are not redundant: they are what Safari reads for `mask-image` on a plain element.
+ */
+.splash-window {
+  /* A container, so the orbit radius below is measured in `cqmin` — one length in every direction. A percentage
+     would resolve per axis and the circular track would turn into an ellipse. */
+  container-type: size;
+
+  overflow-anchor: none;
+
+  -webkit-mask-image: url('/logo-mark.svg');
+  mask-image: url('/logo-mark.svg');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/*
+ * A circular track, a fixed displacement onto it, and a counter-rotation so the cover stays upright instead of
+ * spinning. Constant angular speed and a closed loop mean there is no wrap to hide, so it can repeat forever with
+ * no seam — nothing fades, nothing jumps.
+ *
+ * Coverage: the window is the mark's aspect, so in `cqmin` it is 143.77 x 100 — a half-width of 71.885. A centred
+ * square of side `S` pushed `r` off-centre still covers it on every heading when `S/2 - r >= 71.885`. The cover is
+ * scaled to 175% of the window's short side (S/2 = 87.5) and pushed 9.55cqmin, leaving 77.95 — a 6cqmin margin. Those
+ * two numbers cannot be changed independently.
+ *
+ * 60s per revolution: slow enough to read as drifting rather than spinning, and one revolution is the whole loop, so
+ * the duration is also the only thing tuning the pace.
+ */
+.splash-orbit {
+  --splash-orbit-radius: 9.55cqmin;
+  --splash-orbit-duration: 60s;
+
+  transform-origin: 50% 50%;
+  animation: splash-orbit var(--splash-orbit-duration) linear infinite;
+}
+
+.splash-orbit-offset {
+  transform: translateY(calc(var(--splash-orbit-radius) * -1));
+}
+
+.splash-orbit-counter {
+  transform-origin: 50% 50%;
+  animation: splash-orbit-counter var(--splash-orbit-duration) linear infinite;
+}
+
+@keyframes splash-orbit {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes splash-orbit-counter {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: -360deg;
+  }
+}
+
+/*
+ * A still frame rather than a blank window: no animation, and the radius collapses to zero so the cover sits centred
+ * inside the letterforms. The cover still covers the window at that radius — the margin only grows.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .splash-orbit,
+  .splash-orbit-counter {
+    animation: none;
+  }
+
+  .splash-orbit {
+    --splash-orbit-radius: 0cqmin;
   }
 }

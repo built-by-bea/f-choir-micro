@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# f-choir-micro
 
-## Getting Started
+The placeholder that serves `www.fchoir.com` while the real site is rebuilt.
 
-First, run the development server:
+It is one page: the F*Choir letter mark as a CSS mask, the *We Want Our Bodies Back* cover orbiting behind it on a
+circular track, and the links to everywhere else the choir lives. No CMS, no database, no image host, no third-party
+requests — a static export that cannot be metered into an outage the way the last one was.
+
+## Why this exists
+
+The old site served every image from a Cloudinary account that is now **disabled** (`401`, `cloud_name
+f-choir-cloudinary is disabled`). Re-enabling it costs $100/month. This page exists to be up in the meantime, and the
+rebuild is the real answer.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # static build
+npm run a11y     # axe-core over both viewports; exits non-zero on any WCAG A/AA violation
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run a11y` serves the production build itself on port 3456, so run `npm run build` first — or set `A11Y_URL` to
+check a deployed build instead.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it deploys
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`vercel.json` pins `nextjs`, `npm ci` and `npm run build`, plus an `ignoreCommand` that skips a build when nothing in
+the repo changed. `.vercel/project.json` links this directory to the existing `f-choir-micro` project
+(`prj_1ZReWzTu514nHWt5Th640yKuvvjm`) — without it, `vercel --prod` would create a *new* project instead of updating
+that one, because `.vercel/` is gitignored and never present in a fresh clone.
 
-## Learn More
+```bash
+vercel link --project f-choir-micro
+vercel --prod
+```
 
-To learn more about Next.js, take a look at the following resources:
+The domain (`fchoir.com` + `www.fchoir.com`) is held by this project; `fchoir-number-one-fan` is deployed but
+domain-less, so the old build is one alias away if the archive ever comes back.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| path | what |
+| --- | --- |
+| `app/page.tsx` | the splash: masked cover, `h1`, outbound links |
+| `app/layout.tsx` | metadata (identity strings inherited from v1) and the single font |
+| `app/globals.css` | the mask/orbit rules, and the container-unit arithmetic they depend on |
+| `ui/fonts.ts` | Inclusive Sans, the only typeface |
+| `ui/components/SocialIcon.tsx` | five inline Simple Icons paths (CC0) |
+| `app/robots.ts` | crawl policy, including named AI crawlers |
+| `app/sitemap.ts` | one URL |
+| `scripts/a11y.mjs` | the axe harness |
+| `public/images/cover-1400.jpg`, `cover-700.jpg` | 1400px and 700px JPEGs derived from the 4096px square album art |
+| `public/logo-mark.svg` | the letter mark, shared with the v2 build |
 
-## Deploy on Vercel
+## Editing the splash
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The orbit radius and the scale are one number in disguise. The window is the mark's aspect, so in container units it
+is `143.77 × 100` — a half-width of `71.885`. A centred square of side `S` pushed `r` off-centre still covers it when
+`S/2 - r ≥ 71.885`. Today that is `scale-175` (`S/2 = 87.5`) and `--splash-orbit-radius: 9.55cqmin`, leaving `77.95`.
+**Change either and you must check the other**, or the cover's edge appears inside the letterforms partway around the
+turn.
